@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="نشان پیشنهادی دفتر وکالت، طلایی و فیروزه‌ای">
+<defs>
+<radialGradient id="navy" cx=".5" cy=".35" r=".75"><stop stop-color="#1b4353"/><stop offset=".62" stop-color="#0d2737"/><stop offset="1" stop-color="#071724"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9f773d"/><stop offset=".24" stop-color="#f8e6ab"/><stop offset=".5" stop-color="#c5a05c"/><stop offset=".75" stop-color="#eed69a"/><stop offset="1" stop-color="#85612c"/></linearGradient>
+<linearGradient id="turq"><stop stop-color="#2aa9a6"/><stop offset=".5" stop-color="#78fff0"/><stop offset="1" stop-color="#2aa9a6"/></linearGradient>
+<filter id="glow" x="-.45" y="-.45" width="1.9" height="1.9" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3.3" result="blur"/><feFlood flood-color="#38fbea" flood-opacity=".82" result="color"/><feComposite in="color" in2="blur" operator="in" result="halo"/><feMerge><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="leaf" fill="url(#gold)" stroke="#d3b475" stroke-width=".6"><path d="M0 0Q-16 -23 -33 -11Q-19 4 0 0Z"/><path d="M0 0Q11 -24 0 -36Q-12 -22 0 0Z"/></g>
+</defs>
+<rect x="4" y="4" width="504" height="504" rx="88" fill="url(#navy)" stroke="url(#gold)" stroke-width="2"/>
+<circle cx="256" cy="247" r="193" fill="none" stroke="#43efdc" stroke-width="7" opacity=".12" filter="url(#glow)"/>
+<circle cx="256" cy="247" r="193" fill="none" stroke="url(#gold)" stroke-width="3" filter="url(#glow)"/>
+
+<path d="M256 68 381 117v116c0 84-60 140-125 169-65-29-125-85-125-169V117Z" fill="#122f40" stroke="url(#gold)" stroke-width="5" filter="url(#glow)"/>
+<path d="M256 84 368 128v104c0 75-51 128-112 155-61-27-112-80-112-155V128Z" fill="none" stroke="#2d8d8a" stroke-width="1.6"/>
+<g fill="none" stroke="url(#gold)" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)">
+<path stroke-width="8" d="M256 134v154M197 291h118M180 307h152M222 322h68M170 174h172"/>
+<path stroke-width="5" d="M170 174l-39 79h78l-39-79m172 0-39 79h78l-39-79"/>
+<path stroke-width="5" d="M131 253q39 43 78 0m94 0q39 43 78 0"/>
+<circle cx="256" cy="125" r="11" fill="url(#gold)"/>
+<path stroke-width="3" d="M256 150q-30 20-60 24m60-24q30 20 60 24"/>
+<path stroke-width="2" d="M244 190v93m24-93v93"/>
+</g>
+<path d="M228 332h56" fill="none" stroke="url(#turq)" stroke-width="1.8" filter="url(#glow)" stroke-linecap="round"/>
+<g transform="translate(0 8)">
+<path d="M256 431Q224 419 201 408Q101 376 91 265" stroke="url(#gold)" stroke-width="3" fill="none"/>
+<use href="#leaf" transform="translate(104 313) rotate(-17)"/><use href="#leaf" transform="translate(119 342) rotate(-30)"/><use href="#leaf" transform="translate(140 366) rotate(-48)"/><use href="#leaf" transform="translate(166 387) rotate(-70)"/><use href="#leaf" transform="translate(194 402) rotate(-85)"/><use href="#leaf" transform="translate(219 415) rotate(-97)"/>
+<g transform="translate(512 0) scale(-1 1)"><path d="M256 431Q224 419 201 408Q101 376 91 265" stroke="url(#gold)" stroke-width="3" fill="none"/><use href="#leaf" transform="translate(104 313) rotate(-17)"/><use href="#leaf" transform="translate(119 342) rotate(-30)"/><use href="#leaf" transform="translate(140 366) rotate(-48)"/><use href="#leaf" transform="translate(166 387) rotate(-70)"/><use href="#leaf" transform="translate(194 402) rotate(-85)"/><use href="#leaf" transform="translate(219 415) rotate(-97)"/></g>
+</g>
+<path d="M248 431 256 423 264 431 256 439Z" fill="url(#gold)" filter="url(#glow)"/>
+
+</svg>
