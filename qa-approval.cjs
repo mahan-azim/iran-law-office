@@ -2,12 +2,12 @@
 const assert=require('node:assert/strict');const crypto=require('node:crypto');const fs=require('node:fs');const {PGlite}=require('@electric-sql/pglite');
 process.env.LAW_AUTH_ENABLED='true';process.env.GOOGLE_CLIENT_ID='synthetic';process.env.GOOGLE_CLIENT_SECRET='synthetic';process.env.AUTH_STATE_SECRET='a'.repeat(48);process.env.LAW_ADMIN_EMAIL='qa-admin@gmail.com';process.env.PUBLIC_ORIGIN='https://test.invalid';
 const mailPath=require.resolve('./mailer');const mailbox=[];require.cache[mailPath]={id:mailPath,filename:mailPath,loaded:true,exports:{mailConfigured:()=>true,sendAcceptance:async(to,link)=>{mailbox.push({to,link});}}};
-const {handle,policy,registerAttempt,verifiedGmail}=require('./auth');const db=new PGlite();let checks=0;
+const {handle,policy,registerAttempt,verifiedGmail,rejectionPolicy,profile,acceptIdentity}=require('./auth');const db=new PGlite();let checks=0;
 function pass(name){checks++;console.log('PASS '+name)};
 function token(){return crypto.randomBytes(32).toString('base64url')};function hash(s){return crypto.createHash('sha256').update(s).digest()};
 async function query(sql,args=[]){const v=await db.query(sql,args);return {...v,rowCount:v.rows?.length||v.affectedRows||0};}const pool={query,connect:async()=>({query,release(){}})};
 function request(path,{method='GET',session,form={},origin='https://test.invalid'}={}) {const data=Buffer.from(new URLSearchParams(form).toString());const req={url:path,method,headers:{cookie:session?'__Host-law_session='+session:'',origin,'content-type':'application/x-www-form-urlencoded','content-length':String(data.length)},socket:{remoteAddress:'192.0.2.1'},async *[Symbol.asyncIterator](){yield data;}};const res={code:0,headers:{},body:'',writeHead(code,h){this.code=code;this.headers=h;},end(v){this.body=String(v??'');}};return handle(pool,req,res,{},new URL(path,'https://test.invalid')).then(handled=>({handled,...res}));}
-(async()=>{for(const n of ['001_initial.sql','002_approval_login.sql'])await db.exec(fs.readFileSync('migrations/'+n,'utf8'));pass('real PostgreSQL WASM migrations');assert.equal((await query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'")).rows[0].n,10);pass('ten application tables');
+(async()=>{for(const n of ['001_initial.sql','002_approval_login.sql','004_profile_rejection.sql'])await db.exec(fs.readFileSync('migrations/'+n,'utf8'));pass('real PostgreSQL WASM migrations');assert.equal((await query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'")).rows[0].n,10);pass('ten application tables');
 const admin=(await query("INSERT INTO users(email,google_sub,role,status,email_verified_at,quota_bytes) VALUES('qa-admin@gmail.com','qa-admin-sub','admin','active',now(),0) RETURNING id")).rows[0].id;
 const client=(await query("INSERT INTO users(email,google_sub,role,status,email_verified_at,quota_bytes) VALUES('qa-client@gmail.com','qa-client-sub','client','pending',now(),0) RETURNING id")).rows[0].id;
 await assert.rejects(query("INSERT INTO users(email,role,status,quota_bytes) VALUES('qa-second@gmail.com','admin','active',0)"));pass('single admin enforced by DB');
@@ -25,5 +25,20 @@ for(const [n,d,b] of [[10,0,false],[11,1,false],[20,1,false],[21,7,false],[30,7,
 for(let i=1;i<=41;i++){const q=await registerAttempt(pool,'qa-rate@gmail.com');if(i<=10)assert(q.allowed);else if(i===11)assert(!q.allowed&&!q.permanent);else if(i===41)assert(q.permanent);}const again=await registerAttempt(pool,'qa-rate@gmail.com');assert(again.permanent&&!again.changed);pass('41 attempts permanently blocked without new rows or updates');
 for(let i=1;i<=11;i++)await registerAttempt(pool,'qa-expiry@gmail.com');await query("UPDATE registration_limits SET blocked_until=now()-interval '1 second' WHERE email='qa-expiry@gmail.com'");assert((await registerAttempt(pool,'qa-expiry@gmail.com')).allowed);pass('cooldown expires correctly');
 assert(!verifiedGmail({email:'fake@example.com',email_verified:true,sub:'qa'}));assert(!verifiedGmail({email:'qa@gmail.com',email_verified:false,sub:'qa'}));assert(verifiedGmail({email:'qa@gmail.com',email_verified:true,sub:'qa'}));pass('Google authoritative Gmail identity policy');
+const payload={email:'new-qa@gmail.com',email_verified:true,sub:'qa-new-sub',name:'آزمایش',picture:'https://lh3.googleusercontent.com/a/test'};
+const identity=await acceptIdentity(pool,payload);assert(identity.token);let fresh=(await query("SELECT * FROM users WHERE email=$1",[payload.email])).rows[0];assert.equal(fresh.status,'unrequested');assert.equal(fresh.profile_name,'آزمایش');assert.equal(fresh.profile_picture,payload.picture);assert.equal(Number(fresh.quota_bytes),0);assert(!((await request('/portal',{session:a})).body.includes(payload.email)));
+assert.match((await request('/portal',{session:identity.token})).body,/ثبت درخواست/);assert.equal((await request('/account/request',{method:'POST',session:identity.token})).code,200);assert.equal((await query("SELECT status FROM users WHERE id=$1",[fresh.id])).rows[0].status,'pending');pass('Google profile, pre-request account, explicit registration');
+assert.equal(profile({...payload,picture:'https://evil.invalid/pic'}).picture,null);
+const updated=await acceptIdentity(pool,{...payload,name:'نام جدید',picture:'https://lh3.googleusercontent.com/a/new'});assert(updated.token);fresh=(await query("SELECT * FROM users WHERE id=$1",[fresh.id])).rows[0];assert.equal(fresh.profile_name,'نام جدید');assert.equal(fresh.profile_picture,'https://lh3.googleusercontent.com/a/new');pass('verified Google profile refreshed and unsafe picture rejected');
+let session=updated.token;
+for(let i=1;i<=5;i++){
+ const rej=await request('/admin/reject',{method:'POST',session:a,form:{id:fresh.id}});assert.equal(rej.code,303);
+ const row=(await query('SELECT rejection_count,rejection_until,status,quota_bytes FROM users WHERE id=$1',[fresh.id])).rows[0];assert.equal(row.rejection_count,i);assert.equal(row.status,i===5?'suspended':'rejected');assert.equal(Number(row.quota_bytes),0);
+ if(i<5){assert(Math.abs(new Date(row.rejection_until)-Date.now()-i*10*86400000)<30000);}else assert.equal(row.rejection_until,null);
+ assert((await acceptIdentity(pool,payload)).blocked);
+ assert.equal((await request('/account/request',{method:'POST',session})).code,403);
+ if(i<5){await query("UPDATE users SET rejection_until=now()-interval '1 second' WHERE id=$1",[fresh.id]);session=(await acceptIdentity(pool,payload)).token;assert(session);assert.equal((await request('/account/request',{method:'POST',session})).code,200);}
+}
+assert((await acceptIdentity(pool,payload)).blocked);assert.equal(rejectionPolicy(5).permanent,true);pass('five rejection tiers, cooldown expiry, session revoked and permanent block');
 await db.close();console.log('ALL CHECKS PASSED: '+checks);
 })().catch(async e=>{console.error(e);await db.close().catch(()=>{});process.exit(1)});
