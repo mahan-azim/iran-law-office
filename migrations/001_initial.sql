@@ -80,3 +80,4 @@ CREATE TABLE audit_events (
 );
 CREATE INDEX audit_target_idx ON audit_events(target_user_id,created_at DESC);
 CREATE INDEX audit_actor_idx ON audit_events(actor_id,created_at DESC);
+

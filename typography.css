@@ -1,0 +1,9 @@
+@font-face{font-family:Rubik Site;src:url('/fonts/rubik-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0100-024F,U+2000-206F,U+20AC;}
+@font-face{font-family:Rubik Site;src:url('/fonts/rubik-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+0100-024F,U+2000-206F,U+20AC;}
+@font-face{font-family:Vazirmatn Site;src:url('/fonts/vazirmatn-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;}
+@font-face{font-family:Vazirmatn Site;src:url('/fonts/vazirmatn-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap;}
+@font-face{font-family:B Koodak Local;src:local('B Koodak Bold'),local('B Koodak');font-style:normal;font-weight:700;font-display:swap;}
+body,button,input,select{font-family:"Rubik Site","Vazirmatn Site",Tahoma,Arial,sans-serif}
+h1,h2,h3,.brand{font-family:"Rubik Site","B Koodak Local","Vazirmatn Site",Tahoma,Arial,sans-serif}
+.brand small{font-family:"Rubik Site",Arial,sans-serif}
+

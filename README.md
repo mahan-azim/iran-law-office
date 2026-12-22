@@ -1,11 +1,41 @@
-# Iran Law Office
+# Iran Law Office — نسخهٔ پیشنهادی QA 0.4.0
+سایت عمومی فارسی راست‌چین، پنل موکل و مدیر، الگوریتم تأیید ثبت‌نام، نگهداری رمزنگاری‌شدهٔ پرونده‌ها.
+این نسخه برای استقرار آزمایشی است؛ احراز هویت و بارگذاری تا آزمون واقعی و فعال‌سازی جداگانه غیرفعال می‌مانند.
 
-نسخهٔ آزمایشی سایت معرفی وکیل دادگستری. فارسی، راست‌چین، سازگار با موبایل. هیچ ورود، ثبت‌نام، فرم ارسال، پایگاه داده یا دریافت مدارک ندارد.
+## اجرا
+```bash
+npm ci
+npm test
+npm start
+```
+`npm test` از PostgreSQL WASM محلی و کلید، ایمیل و S3 ساختگی استفاده می‌کند. هیچ درخواست واقعی Gmail یا S3 یا دادهٔ موکل در آزمون‌های داخلی استفاده نمی‌شود.
 
-## Run
-`npm start` — uses Node.js built-in HTTP server and Railway PORT.
+## فعال‌سازی مرحله‌ای در Railway
+متغیرهای ارجاع خصوصی که قبلاً برای پروژهٔ lawyer ثبت و اتصالشان تأیید شده است: DATABASE_URL و AWS_ENDPOINT_URL، AWS_S3_BUCKET_NAME، AWS_DEFAULT_REGION، AWS_ACCESS_KEY_ID، AWS_SECRET_ACCESS_KEY. هیچ مقدار محرمانه در این بسته نیست.
 
-اطلاعات واقعی وکیل، اعتبار پروانه، نشانی و اطلاعات تماس باید پیش از انتشار با اجازه وکیل بررسی شوند. هیچ سند هویتی یا اطلاعات موکل در مخزن عمومی قرار نگیرد. این پروژه نمونه است و خدمات حقوقی ارائه نمی‌کند.
+- PUBLIC_ORIGIN: دامنهٔ HTTPS سایت، فعلاً https://iran-law-office-staging.up.railway.app
+- GOOGLE_CLIENT_ID، GOOGLE_CLIENT_SECRET: کلاینت Web application برای ورود گوگل، بدون دسترسی به Gmail.
+- Authorized redirect URI: https://iran-law-office-staging.up.railway.app/oauth/google/callback
+- LAW_ADMIN_EMAIL: ایمیل Gmail دقیق و مورد تأییدِ وکیلِ مدیر. LAW_ADMIN_GOOGLE_SUB: پس از احراز هویت می‌توان شناسهٔ ثابت گوگل را نیز پین کرد؛ مدیر واحد بر اساس شناسهٔ گوگل ثبت می‌شود. در حال حاضر حسابی از پیش ساخته نشده.
+- AUTH_STATE_SECRET: راز تصادفی مستقل با حداقل ۳۲ کاراکتر؛ در تنظیمات خصوصی Railway.
+- LAW_AUTH_ENABLED: پیش‌فرض false؛ فقط پس از تکمیل پیکربندی و آزمون با حساب آزمایشی true شود.
+- GMAIL_CLIENT_ID، GMAIL_CLIENT_SECRET، GMAIL_REFRESH_TOKEN، GMAIL_SENDER_EMAIL: کلاینت و توکن فرستندهٔ پروژه با مجوز حداقلی gmail.send. آدرس فرستنده با حساب مجاز مطابق باشد. کلیدهای OAuth، توکن‌ها و رمزها را در GitHub یا چت قرار ندهید. توکن Gmail برای پروژهٔ OAuth در وضعیت Testing معمولاً بعد از هفت روز منقضی می‌شود؛ پیش از استفادهٔ واقعی وضعیت Google Cloud بررسی شود.
+- LAW_FILE_ENCRYPTION_KEY: ۳۲ بایت تصادفی امن به شکل Base64، فقط در Railway؛ پیش از فعال‌سازی نسخهٔ بازیابی جداگانه و رمزگذاری‌شده نگهداری شود. از دست رفتن کلید یعنی از دست رفتن امکان خواندن مدارک.
+- LAW_FILES_ENABLED: پیش‌فرض false؛ فقط پس از تست کامل ورود و ارسال ایمیل، آزمون بارگذاری/بازیابی واقعی با فایل مصنوعی، تعیین سیاست نگهداری و بکاپ رمزگذاری‌شده، و بررسی مجوز وکیل و محل ذخیره فعال شود.
 
-## Database foundation
-Schema migration 001 is applied transactionally at boot to the project's private DATABASE_URL. No account is created, and no login/register API is enabled. The admin invite policy, approval, quotas, authorization, file encryption and backup must be fully implemented and tested before real client data is accepted. Object storage uses opaque UUID prefixes; legal files do not belong in GitHub or PostgreSQL. Never store real credentials in source.
+### جریان ثبت‌نام
+کد دعوت حذف شده است؛ فقط Gmail تأییدشدهٔ گوگل. هر حساب یک رکورد دارد و درخواست‌ها تا تأیید مدیر و پذیرش ایمیل کاربر در وضعیت معلق و بدون سهمیه می‌مانند. مدیر تنها حساب فعالِ دارای نقش admin است. عبور از ۱۰/۲۰/۳۰/۴۰ تلاش ثبت‌نام به یک روز/یک هفته/۳۰ روز/مسدودسازی دائم منتهی می‌شود. ورود عادی ثبت‌نام جدید حساب نمی‌شود. سقف صف و کنترل درخواست‌های پرتکرار برقرار است. کدهای پذیرش فقط به‌صورت هش پایدارند، ۲۴ ساعت اعتبار دارند، و تک‌مصرف‌اند.
+مدیر باید تأیید دومرحله‌ای حساب گوگل را از قبل فعال کند؛ قبل از کاربرد واقعی، احراز هویت دومرحله‌ای پنل و بازیابی مدیر نیز باید بازبینی شود.
+
+### ذخیرهٔ پرونده
+PostgreSQL مسیر، اندازه، وضعیت و وابستگی مالکیت را نگه می‌دارد. نام پرونده و فایل رمزنگاری می‌شوند؛ باکت فقط بلوک‌های AES-256-GCM با شناسه‌های تصادفی را می‌پذیرد. بارگذاری تکه‌ای قابل ادامه است، با کنترل سهمیهٔ ۲ میلیارد بایت برای هر موکل فعال، و محدودیت تجمیعی ۱ تریلیون بایت شامل سربار رمزگذاری. لغو فقط بارگذاری ناقص را پاک می‌کند؛ فایل ذخیره‌شده حذف نمی‌شود. عدم وجود نسخهٔ بکاپ، اسکن بدافزار و آزمون بازیابی سرتاسری یعنی پروندهٔ واقعی نباید پذیرفته شود. Buckets Railway به خودی خود از server-side encryption برخوردار نیستند؛ رمزگذاری اپلیکیشن اجباری است.
+
+### فونت‌ها
+Vazirmatn و Rubik از بسته‌های Fontsource با مجوز OFL-1.1 و بدون اتصال CDN بیرونی ارائه می‌شوند. B Koodak Bold اگر روی دستگاه بازدیدکننده نصب باشد برای تیتر استفاده می‌شود. فایل‌های ارسالی B Koodak Bold و B Koodak Outline متعلق به Borna Rayaneh (2000) هستند و حق انتشار عمومی جداگانه برایشان تأیید نشده است؛ فایل‌های ارسالی در بسته یا ریپو قرار نگرفته‌اند.
+
+### مستندات اصلی
+- https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
+- https://developers.google.com/identity/protocols/oauth2/web-server
+- https://developers.google.com/workspace/gmail/api/auth/scopes
+- https://docs.railway.com/storage-buckets
+

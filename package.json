@@ -1,15 +1,23 @@
 {
   "name": "iran-law-office",
-  "version": "0.2.1",
+  "version": "0.4.0-qa",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node qa-approval.cjs && node qa-mail.cjs && node qa-http.cjs && node qa-storage.cjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "pg": "^8.16.0",
-    "@aws-sdk/client-s3": "^3.900.0"
+    "pg": "8.23.1",
+    "@aws-sdk/client-s3": "3.1195.0",
+    "google-auth-library": "10.9.1",
+    "@fontsource/vazirmatn": "5.3.1",
+    "@fontsource/rubik": "5.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
   }
 }
+

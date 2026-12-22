@@ -12,3 +12,4 @@ async function checkBucket(){
  }catch{console.warn('LAW_BUCKET_READ_CHECK_FAILED');return false;}finally{s3.destroy();}
 }
 module.exports={checkBucket};
+
